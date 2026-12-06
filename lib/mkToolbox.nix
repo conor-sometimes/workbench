@@ -100,7 +100,7 @@ let
 
   run = pkgs.writeShellApplication {
     name = "toolbox-${name}";
-    runtimeInputs = [ pkgs.podman pkgs.util-linux ];
+    runtimeInputs = [ pkgs.podman pkgs.util-linux pkgs.coreutils pkgs.gnused pkgs.systemd ];   # systemd: journalctl (the run's peak)
     text = ''
       img="toolbox-${name}:${image.imageTag}"
       cpus="${cpus}"; memory="${memory}"; repo="$PWD"; queue="${queue}"; offline=0; cname=""
@@ -150,7 +150,8 @@ let
           *) net+=(-e "http_proxy=$p" -e "https_proxy=$p" -e "HTTP_PROXY=$p" -e "HTTPS_PROXY=$p") ;;
         esac
       fi
-      [ -n "$cname" ] && net+=(--name "$cname")
+      # every run is named (toolbox-<name>-<time>-<pid> unless --name), so its summary can be found after
+      cname="''${cname:-toolbox-${name}-$(date +%s)-$$}"; net+=(--name "$cname")
 
       # a persistent per-toolbox cache (package downloads survive between runs); /work is the project, rw
       cache="''${XDG_CACHE_HOME:-$HOME/.cache}/toolbox-${name}"; mkdir -p "$cache" "$repo/out"
@@ -175,14 +176,48 @@ let
       if [ ''${#gpu[@]} -gt 0 ]; then gpu+=(--group-add keep-groups); fi
 
       ${gitMounts}
+      # not exec: after the run, the container's peak memory and CPU time against its caps (from its
+      # scope's summary line in the account's journal), so a job near its memory cap shows before it
+      # is killed. Signals still reach the container: podman proxies them (--sig-proxy), and a stop
+      # of the job's unit signals podman itself.
+      t0=$(date +%s); rc=0
       # shellcheck disable=SC2086
-      exec podman run --rm \
+      podman run --rm \
         --cpus="$cpus" --memory="$memory" \
         -v "$repo":/work -v "$cache":/cache -w /work \
         -e HOME=/tmp -e XDG_CACHE_HOME=/cache -e UV_CACHE_DIR=/cache/uv \
         -e SSL_CERT_FILE=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt \
         "''${net[@]}" "''${gpu[@]}" ${envFlags} "''${extra[@]}" \
-        "$img" bash -lc "$*"
+        "$img" bash -lc "$*" || rc=$?
+      # podman's own journal events name the container's id (its --cidfile goes with --rm); its scope's
+      # summary line has the peak. systemd logs that line only for a run that used a noticeable amount.
+      line=""
+      for _ in 1 2 3 4 5; do
+        cid=$(journalctl --user --since "@$t0" -o cat --output-fields=PODMAN_ID \
+                PODMAN_EVENT=died PODMAN_NAME="$cname" 2>/dev/null | tail -n 1 || true)
+        if [ -n "$cid" ]; then
+          line=$(journalctl --user --since "@$t0" -o cat -u "libpod-$cid.scope" -g 'Consumed' 2>/dev/null | tail -n 1 || true)
+        fi
+        [ -n "$line" ] && break
+        sleep 1
+      done
+      if [ -n "$line" ]; then
+        cpu=$(sed -nE 's/.*Consumed (.*) CPU time over (.*) wall clock time.*/\1 CPU over \2/p' <<<"$line")
+        peak=$(sed -nE 's/.* ([0-9.]+[KMGT]?) memory peak.*/\1/p' <<<"$line")
+        cap=$(numfmt --from=iec "$(tr '[:lower:]' '[:upper:]' <<<"''${memory%[bB]}")" 2>/dev/null || true)
+        pb=$(numfmt --from=iec "$peak" 2>/dev/null || true)
+        pct=""
+        if [[ "$cap" =~ ^[0-9]+$ && "$pb" =~ ^[0-9]+$ && "$cap" -gt 0 ]]; then pct=$(( pb * 100 / cap )); fi
+        echo "toolbox-${name}: peak memory ''${peak:-?} of the $memory cap''${pct:+ ($pct%)}, ''${cpu:-CPU time unknown} (--cpus $cpus)" >&2
+        if [ -n "$pct" ] && [ "$pct" -ge 85 ]; then
+          if [ "$rc" = 137 ]; then
+            echo "toolbox-${name}: exit 137 with the peak at the cap: the container was most likely killed for memory (raise --memory, or trim the job)" >&2
+          else
+            echo "toolbox-${name}: WARNING: the peak is $pct% of the memory cap; the next bigger run may be killed (raise --memory, or trim the job)" >&2
+          fi
+        fi
+      fi
+      exit "$rc"
     '';
   };
 in

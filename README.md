@@ -55,7 +55,11 @@ Runner options (before `--`): `--cpus N`, `--memory M`, `--repo DIR`, `--queue N
 `--offline`, `--env NAME=VALUE`, `--name CONTAINER`, `--podman-arg ARG` (e.g. `--cpu-shares=64` so a
 background job yields the CPU to a foreground one). Each toolbox keeps a persistent cache at
 `~/.cache/toolbox-<name>` (mounted at `/cache`: uv, NuGet, ...). A toolbox with `queue = "heavy"`
-takes a per-account lock first, so heavy jobs from several checkouts run one at a time.
+takes a per-account lock first, so heavy jobs from several checkouts run one at a time. A run's
+container is named `toolbox-<name>-<time>-<pid>` unless `--name` says otherwise, and when it ends the
+runner prints its peak memory against the `--memory` cap and its CPU time (from the container
+scope's summary in the account's journal), with a warning from 85% of the cap and a hint when exit
+137 meets a peak at the cap: a job creeping up on its cap shows before it is killed.
 
 Network: a container gets exactly the running account's egress. On a contained host (the account's
 proxy on the host's 127.0.0.1) the runner maps the host loopback into the container with pasta and

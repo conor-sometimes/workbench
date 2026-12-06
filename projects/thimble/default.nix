@@ -2,17 +2,27 @@
 # tested outside Unity by its dotnet/ solution. This toolbox runs the heavy, Unity-free half of its
 # gates on a box with cores to spare, so the lanes' Macs stay responsive: `just test`, the scenario
 # suites (`scenarios`, `scenarios-full`), the coverage ratchet, mutation testing (Stryker, `witch
-# mutate`), the stress harness and soaks. Thimble's own `just remote <recipe>` (tools/remote_run.py)
-# rsyncs a checkout to ~/thimble-ci/<checkout> and calls this through agent-job; run it by hand as:
+# mutate`), the stress harness and soaks.
 #
-#   cd ~/thimble-ci/main && nix run github:conor-sometimes/workbench#thimble -- -c 'just test'
-#   nix run .#thimble -- --cpus 4 -- just scenarios-full --timings
+# How Thimble gets here: `THIMBLE_REMOTE=hokkaido-claude just remote <recipe>` (tools/remote_run.py; remote runs are
+# opt-in per run) pushes the lane's commit to the host's bare repo (`git push <box>:repos/thimble.git
+# +<sha>:refs/lanes/<lane>`, the gitRemote option below), fetches it into a mirror and checks it out in one worktree
+# per lane, ~/.cache/workbench-git/thimble/lanes/<lane>, then runs `toolbox-thimble -- just <recipe>` there through
+# agent-job. Recipes that need real LFS files, and THIMBLE_REMOTE_SYNC=rsync, still rsync the checkout to
+# ~/thimble-ci/<lane> instead. By hand, on the host:
+#
+#   cd ~/.cache/workbench-git/thimble/lanes/<lane> && toolbox-thimble -- just test
+#   toolbox-thimble --cpus 4 -- just scenarios-full --timings
+#   nix run github:conor-sometimes/workbench#thimble -- -c 'just test'    # a workbench commit not on the host
 #
 # Caches: NuGet packages, the NuGet HTTP cache and dotnet's CLI home live in the toolbox cache
-# (~/.cache/toolbox-thimble, mounted at /cache), and each checkout keeps its own obj/ and bin/ on the
-# host (rsync excludes them), so a repeat run restores and builds incrementally.
+# (~/.cache/toolbox-thimble, mounted at /cache), and each worktree keeps its own obj/ and bin/ (a lane's
+# worktree is reset in place, and rsync excludes them), so a repeat run restores and builds incrementally.
 # Restore needs nuget.org in the account's egress allow-list; without it, a cache pre-filled from a
 # machine that has restored (rsync ~/.nuget/packages/ to ~/.cache/toolbox-thimble/nuget/) is enough.
+#
+# After each run the runner prints the container's peak memory and CPU time against its caps (and a
+# warning at 85% of the memory cap), so a run creeping up on the cap shows before it is killed.
 #
 # Unity itself (unity-check, unity-test, scenarios-mono: they need the Editor's compiler and its Mono)
 # comes from the `unity` base this project sits under (bases/default.nix), at Thimble's pinned editor
@@ -41,9 +51,15 @@ lib.mkToolbox {
     python3                        # tools/*.py
     gnugrep gnused gawk findutils diffutils gnutar gzip procps which rsync   # what recipes shell out to
   ]);
-  # The whole of hokkaido, but a little headroom for the host and ssh (6 cores, 29 GB; the claude
-  # account's slice caps 600% CPU and 18G high).
-  resources = { cpus = "5.5"; memory = "12g"; };   # 12g + a background farm job's 5g stays under the 18G slice
+  # Sized to the claude account on hokkaido, not to the box. The box: Ryzen 5 3400G, 4 cores / 8
+  # threads, 29 GB. The account's slice (nixos-config hosts/hokkaido/claude-containment.nix) gets 6 of
+  # the 8 threads (CPUQuota 600%, so `nproc` in it says 6) and MemoryHigh 18G / MemoryMax 20G, leaving
+  # 2 threads and ~9 GB to the host, its services and Conor. Inside that: 5.5 CPUs leaves the account's
+  # ssh and agent-job bookkeeping a half, and a background farm step (--cpu-shares=64, its own --cpus)
+  # only takes what this leaves idle. 12g + the farm's 5g stays under the 18G throttle point; two
+  # 12g jobs at once (a land beside a heavy job) do not: pass --memory to the second.
+  # Measured peaks (journal, 2026-12): scenarios-full 4.8G, a Stryker mutation run 7.1G.
+  resources = { cpus = "5.5"; memory = "12g"; };
   queue = "heavy";                 # one heavy job at a time on the box, whichever checkout asks
   env = {
     DOTNET_CLI_TELEMETRY_OPTOUT = "1";
