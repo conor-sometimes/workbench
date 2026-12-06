@@ -30,27 +30,15 @@
 # workbench.projects.unity.thimble.enable.
 { pkgs, lib, tools }:
 
-let
-  # Thimble's justfile needs just >= 1.5x (`[windows] set shell`, `[script]`); nixos-26.05 has 1.51, which
-  # rejects it ("extraneous attribute"). Upstream's static musl release, pinned (the Macs run 1.59).
-  just = pkgs.stdenvNoCC.mkDerivation rec {
-    pname = "just"; version = "1.59.0";
-    src = pkgs.fetchurl {
-      url = "https://github.com/casey/just/releases/download/${version}/just-${version}-x86_64-unknown-linux-musl.tar.gz";
-      sha256 = "0gm20dcjvy0ymb11pr2hnvw6z1ccijimrr9m21y521kggdhl9420";
-    };
-    sourceRoot = ".";
-    installPhase = "install -Dm755 just $out/bin/just";
-  };
-in
 lib.mkToolbox {
   name = "thimble";
   base = "unity";  # workbench.projects.unity.thimble
   baseArgs.version = "6000.6.9f1"; # the Editor Thimble is pinned to
-  packages = p: [ just ] ++ (with p; [   # just: the recipes (pinned above); the .NET SDK comes from the unity base (lib/toolsets.nix dotnet)
+  packages = p: with p; [   # the .NET SDK comes from the unity base (lib/toolsets.nix dotnet)
+    just                           # the recipes: Thimble's justfile needs >= 1.5x (nixos-26.11 has 1.59)
     python3                        # tools/*.py
     gnugrep gnused gawk findutils diffutils gnutar gzip procps which rsync   # what recipes shell out to
-  ]);
+  ];
   # Sized to the claude account on hokkaido, not to the box. The box: Ryzen 5 3400G, 4 cores / 8
   # threads, 29 GB. The account's slice (nixos-config hosts/hokkaido/claude-containment.nix) gets 6 of
   # the 8 threads (CPUQuota 600%, so `nproc` in it says 6) and MemoryHigh 18G / MemoryMax 20G, leaving

@@ -46,24 +46,24 @@ let
     # PS2: Emotion Engine processor (MMI, VU0 macro mode) + STABS .mdebug analyzer
     ps2 = prebuilt {
       name = "ghidra-emotionengine-reloaded";
-      url = "https://github.com/chaoticgd/ghidra-emotionengine-reloaded/releases/download/v2.1.38/ghidra_12.0.4_PUBLIC_20261004_ghidra-emotionengine-reloaded.zip";
-      sha256 = "16as8z9c9snyrp2kkir5rmvk9r2w1pwii35jzafhnjsggppmkw8j";
-      forGhidra = "12.0.4";
+      url = "https://github.com/chaoticgd/ghidra-emotionengine-reloaded/releases/download/v2.1.39/ghidra_12.2_PUBLIC_20261029_ghidra-emotionengine-reloaded.zip";
+      sha256 = "1ikhvsqhq14s5pv57l54ip8q267cppbjdszbfmhbsbi5aiy6b9b8";
+      forGhidra = "12.2";
     };
     # PS1: PS-X EXE loader, GTE instructions, Psy-Q signatures
     ps1 = prebuilt {
       name = "ghidra_psx_ldr";
-      url = "https://github.com/lab313ru/ghidra_psx_ldr/releases/download/2026.10.03/ghidra_12.0.4_PUBLIC_20261004_ghidra_psx_ldr.zip";
-      sha256 = "1war7y16w659n6vi93v0zp0rqgp0xpnhqf54j9lslg3b6zsvnkgv";
-      forGhidra = "12.0.4";
+      url = "https://github.com/lab313ru/ghidra_psx_ldr/releases/download/2026.11.29/ghidra_12.2_PUBLIC_20261129_ghidra_psx_ldr.zip";
+      sha256 = "0rhljll1z7s1m725d94g7smma797pxjy90df04h8wfcswanw3pb4";
+      forGhidra = "12.2";
       writable = true;   # Psy-Q .gdt archives need lock files beside them
     };
     # PSP: Allegrex + VFPU processor, PSP ELF/PRX loader, import names from NIDs
     psp = prebuilt {
       name = "ghidra-allegrex";
-      url = "https://github.com/kotcrab/ghidra-allegrex/releases/download/v21.3/ghidra_12.0.4_PUBLIC_20260310_ghidra-allegrex.zip";
-      sha256 = "0awfvqh8x9jlpj3v8x6njh595136kq4aqxrigxbli0qz5j0dsn7k";
-      forGhidra = "12.0.4";
+      url = "https://github.com/kotcrab/ghidra-allegrex/releases/download/v21.6/ghidra_12.2_PUBLIC_20261031_ghidra-allegrex.zip";
+      sha256 = "0fp1hzjk3l76jv4ijm6fk9h7427x3p4z3m5hmb4i7qk4kv73yvlj";
+      forGhidra = "12.2";
     };
     # Waiting for nixpkgs Ghidra 12.1 (their releases target 12.1.x) or a source build:
     #   n64: zeroKilo/N64LoaderWV        gc/wii: Cuyler36/Ghidra-GameCube-Loader

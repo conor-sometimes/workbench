@@ -24,8 +24,8 @@ let
     gtk3 glib gdk-pixbuf cairo pango atk at-spi2-atk at-spi2-core dbus nss nspr alsa-lib libpulseaudio
     cups libcap libdrm libgbm libxkbcommon systemd expat libsecret krb5 gnutls
     libGL libglvnd mesa vulkan-loader
-    xorg.libX11 xorg.libXcursor xorg.libXrandr xorg.libXi xorg.libXext xorg.libXfixes xorg.libXrender
-    xorg.libXcomposite xorg.libXdamage xorg.libXinerama xorg.libXtst xorg.libxcb xorg.libXScrnSaver
+    libx11 libxcursor libxrandr libxi libxext libxfixes libxrender
+    libxcomposite libxdamage libxinerama libxtst libxcb libxscrnsaver
   ];
 in
 { version }:

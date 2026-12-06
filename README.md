@@ -129,9 +129,9 @@ the same push updated. Git LFS objects are not stored there: the repo holds plai
 
 | Package | Command | What it is |
 | --- | --- | --- |
-| `ghidra.ps2` | `ghidra-ps2` | Ghidra 12.0.4 + [ghidra-emotionengine-reloaded](https://github.com/chaoticgd/ghidra-emotionengine-reloaded) (EE processor, STABS) |
-| `ghidra.ps1` | `ghidra-ps1` | Ghidra 12.0.4 + [ghidra_psx_ldr](https://github.com/lab313ru/ghidra_psx_ldr) (PS-X EXE, GTE, Psy-Q signatures and types) |
-| `ghidra.psp` | `ghidra-psp` | Ghidra 12.0.4 + [ghidra-allegrex](https://github.com/kotcrab/ghidra-allegrex) (Allegrex/VFPU, PSP ELF/PRX loader, NID names) |
+| `ghidra.ps2` | `ghidra-ps2` | Ghidra 12.2 + [ghidra-emotionengine-reloaded](https://github.com/chaoticgd/ghidra-emotionengine-reloaded) (EE processor, STABS) |
+| `ghidra.ps1` | `ghidra-ps1` | Ghidra 12.2 + [ghidra_psx_ldr](https://github.com/lab313ru/ghidra_psx_ldr) (PS-X EXE, GTE, Psy-Q signatures and types) |
+| `ghidra.psp` | `ghidra-psp` | Ghidra 12.2 + [ghidra-allegrex](https://github.com/kotcrab/ghidra-allegrex) (Allegrex/VFPU, PSP ELF/PRX loader, NID names) |
 | `objdiff` | `objdiff-cli` | per-function object diffs and progress reports; in every env |
 | `binutils-mips-ps2` | `mips-ps2-decompals-*` | R5900-aware binutils (as, ld, objcopy, objdump, ...); in PS2 envs |
 | (nixpkgs) | `spatch` | Coccinelle, type-aware renames across C; in every env |
