@@ -37,6 +37,8 @@ lib.mkToolbox {
   packages = p: with p; [   # the .NET SDK comes from the unity base (lib/toolsets.nix dotnet)
     just                           # the recipes: Thimble's justfile needs >= 1.5x (nixos-26.11 has 1.59)
     python3                        # tools/*.py
+    ast-grep                       # land-check's lint and the fast gate's test selection (tools/quick_select.py): without it
+                                   # the selection falls back to every test; the Macs have 0.51.x from brew
     gnugrep gnused gawk findutils diffutils gnutar gzip procps which rsync   # what recipes shell out to
   ];
   # Sized to the claude account on hokkaido, not to the box. The box: Ryzen 5 3400G, 4 cores / 8
